@@ -1,0 +1,44 @@
+# All pods (stable + canary): traffic is split by pod count.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rollout-canary-public
+  namespace: rollout-canary-lab
+spec:
+  type: NodePort
+  ports:
+  - port: 3000
+    protocol: TCP
+    name: http
+  selector:
+    app: rollout-canary
+---
+# Only the stable pods (selector managed by Argo Rollouts).
+apiVersion: v1
+kind: Service
+metadata:
+  name: rollout-canary-stable
+  namespace: rollout-canary-lab
+spec:
+  type: NodePort
+  ports:
+  - port: 3000
+    protocol: TCP
+    name: http
+  selector:
+    app: rollout-canary
+---
+# Only the canary pods (selector managed by Argo Rollouts).
+apiVersion: v1
+kind: Service
+metadata:
+  name: rollout-canary-canary
+  namespace: rollout-canary-lab
+spec:
+  type: NodePort
+  ports:
+  - port: 3000
+    protocol: TCP
+    name: http
+  selector:
+    app: rollout-canary

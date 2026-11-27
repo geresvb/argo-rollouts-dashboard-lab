@@ -22,8 +22,10 @@ This lab builds everything from scratch on a new minikube cluster:
 │   └── root-app.yaml        # Application "root" -> apps/
 ├── apps/                    # folder tracked by the root app
 │   ├── argo-rollouts.yaml   # Application: argo-rollouts Helm chart
-│   └── rollout-demo.yaml    # Application -> demo/
-└── demo/                    # blue-green Rollout + active/preview Services
+│   ├── rollout-demo.yaml         # Application -> demo/
+│   └── rollout-canary-demo.yaml  # Application -> demo-canary/
+├── demo/                    # blue-green Rollout + active/preview Services
+└── demo-canary/             # canary Rollout + public/stable/canary Services
 ```
 
 Run every command from this folder.
@@ -96,11 +98,11 @@ If you use a different repository URL, change `repoURL` in `bootstrap/root-app.y
 kubectl apply -f bootstrap/root-app.yaml
 ```
 
-The root app creates the two Applications in `apps/`. `rollout-demo` may fail its first sync attempts while the Rollout CRD is still being installed; it retries on its own.
+The root app creates the three Applications in `apps/`. The demo apps may fail its first sync attempts while the Rollout CRD is still being installed; they retry on their own.
 
 ```bash
 argocd app list
-argocd app wait root argo-rollouts rollout-demo --health --sync --timeout 300
+argocd app wait root argo-rollouts rollout-demo rollout-canary-demo --health --sync --timeout 300
 kubectl argo rollouts get rollout rollout-bluegreen -n rollout-dashboard-lab
 ```
 
@@ -143,6 +145,47 @@ kubectl argo rollouts promote rollout-bluegreen -n rollout-dashboard-lab
 You can also promote from the Argo CD UI: open the menu of the `Rollout` resource and choose the `promote-full` action.
 
 The active service now serves blue and the application returns to `Healthy`.
+
+## Step 8: Run a canary update through Git
+
+The `rollout-canary-demo` application tracks `demo-canary/`: a Rollout with 5 replicas and the steps 20% → manual pause → 60% → 30 second pause → 100%. Without a traffic router, the weight is approximated by pod count (20% of 5 pods is 1 canary pod).
+
+Open the application in the Argo CD UI, click the `rollout-canary` resource and open the **Rollout** tab. It shows the canary steps and the current weight.
+
+Change the colour in `demo-canary/rollout.yaml`:
+
+```yaml
+        - name: APP_COLOR
+          value: "purple"
+```
+
+```bash
+git commit -am "Canary: switch color to purple"
+git push
+argocd app get rollout-canary-demo --refresh
+```
+
+The Rollout starts one canary pod and pauses at step 1, so the application health becomes `Suspended`.
+
+See the mixed traffic on the public service (about one request in five returns the new colour):
+
+```bash
+kubectl port-forward svc/rollout-canary-public -n rollout-canary-lab 3002:3000
+```
+
+Open http://localhost:3002 and reload several times. `rollout-canary-stable` and `rollout-canary-canary` reach only the old or only the new pods.
+
+Continue the rollout:
+
+```bash
+kubectl argo rollouts promote rollout-canary -n rollout-canary-lab
+```
+
+It moves to 60%, waits 30 seconds and finishes at 100%. To cancel instead and go back to the stable version:
+
+```bash
+kubectl argo rollouts abort rollout-canary -n rollout-canary-lab
+```
 
 ## Troubleshooting
 

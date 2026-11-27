@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: rollout-canary
+  namespace: rollout-canary-lab
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: rollout-canary
+  template:
+    metadata:
+      labels:
+        app: rollout-canary
+    spec:
+      containers:
+      - name: app
+        image: lmacademy/simple-color-app:1.0.0
+        env:
+        - name: APP_COLOR
+          value: "orange"
+  strategy:
+    canary:
+      canaryService: rollout-canary-canary
+      stableService: rollout-canary-stable
+      steps:
+      - setWeight: 20
+      - pause: {}
+      - setWeight: 60
+      - pause: { duration: 30s }

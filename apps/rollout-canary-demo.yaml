@@ -1,0 +1,31 @@
+# Canary demo app (demo-canary/ folder of this repo).
+# The Rollout CRD is installed by the argo-rollouts Application, so this app
+# skips the dry run for missing CRDs and retries until the CRD exists.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rollout-canary-demo
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/geresvb/argo-rollouts-dashboard-lab.git
+    path: demo-canary
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: rollout-canary-lab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
