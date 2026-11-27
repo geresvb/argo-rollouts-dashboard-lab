@@ -1,0 +1,20 @@
+# App of apps: tracks the apps/ folder of this repo and creates every
+# Application defined there.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/geresvb/argo-rollouts-dashboard-lab.git
+    path: apps
+    targetRevision: HEAD
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

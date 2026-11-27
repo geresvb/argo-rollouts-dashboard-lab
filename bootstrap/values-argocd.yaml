@@ -1,0 +1,13 @@
+# Values for the argo/argo-cd Helm chart (chart 10.11.7, Argo CD v3.5.7).
+# Adds the Argo Rollouts UI extension to argocd-server through an init
+# container that downloads the extension into /tmp/extensions.
+#
+# rollout-extension v0.4.x requires Argo CD v3.5+ (use v0.3.x for older).
+server:
+  extensions:
+    enabled: true
+    extensionList:
+      - name: rollout-extension
+        env:
+          - name: EXTENSION_URL
+            value: https://github.com/argoproj-labs/rollout-extension/releases/download/v0.4.1/extension.tar
